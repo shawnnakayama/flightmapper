@@ -31,8 +31,6 @@ flight_df = pd.read_excel(
     keep_default_na=False,
 )
 
-print(flight_df.tail())  # Check the last few rows
-print(flight_df['Date'].isna().sum())  # Check for NaT values
 
 # Read the airport data
 airport_df = pd.read_csv(airport_data_path)
@@ -80,7 +78,7 @@ airline_colors = {
     'ALASKA': 'darkblue',
     'SOUTHWEST': 'orange',
     'JETBLUE': 'deepskyblue',
-    'SPIRIT': 'yellow',
+    'SPIRIT': '#fcea44',
     'FRONTIER': 'green',
     'HAWAIIAN': 'rebeccapurple',
     'ALLEGIANT': 'gold',
@@ -98,6 +96,8 @@ airline_colors = {
     'IBERIA': '#da162a',
     'RYANAIR': '#2b4779',
     'BRITISH AIRWAYS': '#EB2226',
+    'AEGEAN': '#94AACB',
+    'SKY EXPRESS': '#fc6335',
     # Add more airlines and their colors as needed
 }
 
@@ -215,11 +215,22 @@ def create_icao_label(map_obj, location, icao):
                 ">{icao}</div>
             ''',
             icon_anchor=(0, 0),
+            
         )
     ).add_to(map_obj)
 
+
+
+
+
 # Create the map with both OpenStreetMap and CartoDB dark_matter layers
 m = folium.Map(location=[20, -80], zoom_start=2, tiles='CartoDB dark_matter')
+
+# After creating the map object `m`, add this before saving:
+from branca.element import Element
+
+referrer_meta = Element('<meta name="referrer" content="no-referrer-when-downgrade">')
+m.get_root().header.add_child(referrer_meta)
 
 folium.TileLayer('OpenStreetMap').add_to(m)
 
@@ -275,6 +286,7 @@ for route, directions in route_info.items():
         opacity=0.7,
         popup=folium.Popup(hover_text, max_width=300)
     ).add_to(m)
+
 
 # Add airport markers and ICAO labels
 for code, info in airport_info.items():
@@ -399,4 +411,19 @@ print(statistics)
 
 print("READY TO BOOT")
 
-webbrowser.open('file://' + os.path.realpath(output_path))
+import subprocess
+import threading
+import http.server
+
+os.chdir(os.path.dirname(output_path))
+
+def start_server():
+    handler = http.server.SimpleHTTPRequestHandler
+    with http.server.HTTPServer(('localhost', 8080), handler) as httpd:
+        httpd.serve_forever()
+
+thread = threading.Thread(target=start_server, daemon=True)
+thread.start()
+
+webbrowser.open('http://localhost:8080/flight_route_map_folium.html')
+input("Press Enter to stop the server...")
